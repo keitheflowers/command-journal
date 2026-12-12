@@ -32,16 +32,49 @@ function splitList(text){return String(text).split(/\s*(?:,|;|\band\b|\bplus\b|&
 function mealsFor(week){if(window.Nutrition)return window.Nutrition.plannedMeals(week);const mp=(window.Fitness&&window.Fitness.mealPlan())||{},t=new Date();const s=new Date(t);s.setDate(t.getDate()-t.getDay()+7*week);const out=[];for(let i=0;i<7;i++){const d=new Date(s);d.setDate(s.getDate()+i);const k=day(d);for(const [slot,m] of Object.entries(mp[k]||{}))if(m)out.push({date:k,slot,meal:m});}return out;}
 async function fromPlan(week){
  const meals=mealsFor(week);if(!meals.length){toast('No meals planned for that week yet.');return;}
- if(window.VectorAI&&window.VectorAI.enabled()&&navigator.onLine!==false){
-  toast('Vector is writing your grocery list…');
-  try{const r=await window.VectorAI.interpret(`Make a grocery list of the ingredients needed for these planned family meals. One grocery_add action per ingredient, combined across meals, with sensible quantities for a family. Skip basics most kitchens already have (salt, pepper, cooking oil) unless the meal is built around them. Meals: ${meals.map(m=>`${m.slot} ${m.date}: ${m.meal}`).join('; ')}`);
-   const items=(r.actions||[]).filter(a=>a.kind==='grocery').flatMap(a=>a.items||[]);
-   if(items.length){const n=add(items,'meal');persist();toast(`Added ${n} item${n===1?'':'s'} from ${meals.length} planned meal${meals.length===1?'':'s'}.`);return;}
-  }catch(e){toast(e.message+' Using a simple list instead.');}
+ // Structured recipes/food selections carry explicit ingredients; aggregate quantities
+ // across every planned person and meal before adding them to the shopping list.
+ const known=[],unknown=[];
+ for(const m of meals){
+  let ingredients=[];
+  if(window.MealPlanner&&m.personId)ingredients=window.MealPlanner.planIngredients(m.personId,m.date,m.slot)||[];
+  if(ingredients.length){for(const i of ingredients)known.push(i);}
+  else unknown.push(m);
  }
- const parts=[];for(const m of meals)for(const p of m.meal.split(/\s*(?:,|&|\band\b|\bwith\b|\bw\/)\s*/i))if(p.trim().length>1)parts.push({name:p.trim()});
- const n=add(parts,'meal');persist();toast(`Added ${n} item${n===1?'':'s'} from your meal plan. Turn on Vector AI for full ingredient lists.`);
+ const aggregate=new Map();
+ for(const i of known){
+  const name=String(i.name||'').trim(),unit=String(i.unit||'').trim();
+  if(!name)continue;
+  const key=name.toLowerCase()+'|'+unit.toLowerCase();
+  const entry=aggregate.get(key)||{name,unit,qty:0};
+  entry.qty+=Number(i.qty)||0;aggregate.set(key,entry);
+ }
+ const items=[...aggregate.values()].map(i=>({
+  name:i.name,qty:(Math.round(i.qty*100)/100)+' '+i.unit
+ }));
+ // Preserve support for older free-text plans. AI may interpret only those meals,
+ // never items already accounted for by the structured ingredient catalog.
+ if(unknown.length&&window.VectorAI&&window.VectorAI.enabled()&&navigator.onLine!==false){
+  toast('Building grocery list for free-text meals…');
+  try{
+   const r=await window.VectorAI.interpret('Make a grocery list of ingredients for these planned meals, excluding pantry staples unless essential. Return grocery_add actions only. Meals: '+unknown.map(m=>m.date+' '+m.slot+': '+m.meal).join('; '));
+   items.push(...(r.actions||[]).filter(a=>a.kind==='grocery').flatMap(a=>a.items||[]));
+  }catch(e){toast('AI ingredients unavailable; using meal names for remaining items.');}
+ }
+ if(unknown.length&&!items.some(i=>i.source==='ai')){
+  // Only use the simple split if no AI result was obtained for that meal set.
+  // A free-text dish name is not a verified ingredient breakdown.
+  const fallbacks=[];
+  for(const m of unknown){
+   const parts=m.meal.split(/\s*(?:,|&|\band\b|\bwith\b|\bw\/)\s*/i).map(x=>x.trim()).filter(Boolean);
+   for(const part of parts)fallbacks.push({name:part});
+  }
+  items.push(...fallbacks);
+ }
+ const n=add(items,'meal');persist();
+ toast('Added '+n+' grocery item'+(n===1?'':'s')+' from '+meals.length+' planned meal'+(meals.length===1?'':'s')+'.'+(unknown.length?' Review free-text meal ingredients.':''));
 }
+
 window.Grocery={AISLES,items:()=>g().items,add,splitList,inject:()=>inject()};
 
 // ---- panel ------------------------------------------------------------
