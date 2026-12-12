@@ -140,6 +140,26 @@ function onClick(e){
   persist();close();render();toast('Meal saved.');return;
  }
 }
+function fillWeek(pid,offset){
+ const n=window.Nutrition.N(pid),dates=getWeek(pid,offset),plan=data.fitness?.plans2?.[pid]||{};
+ const missing=[];for(let di=0;di<dates.length;di++)for(const slot of n.slots){if(plan[dates[di]]?.[slot.id])continue;missing.push({date:dates[di],di,slot});}
+ if(!missing.length){toast('Every meal slot already has a plan.');return;}
+ if(!confirm('Fill '+missing.length+' empty meal slots with common recipes for the week? Existing meals will not change. Recipes and portions can be edited afterward.'))return;
+ let count=0;
+ for(const m of missing){
+  const label=m.slot.name.toLowerCase();
+  const grp=/breakfast|first|meal 1/i.test(label)?'Breakfast':/lunch|midday|meal 2|meal 3/i.test(label)?'Lunch':/snack/i.test(label)?'Breakfast':'Dinner';
+  const opts=recipes.filter(r=>r.category===grp);
+  const recipe=opts[(m.di+count)%opts.length];
+  const mealText=recipe.name+' (1 serving)';
+  window.Nutrition.setPlan(pid,m.date,m.slot.id,mealText);
+  putDetail(pid,m.date,m.slot.id,{kind:'recipe',text:mealText,custom:'',recipeId:recipe.id,servings:1,macros:{...recipe.per},
+   ingredients:recipe.ingredients.map(i=>({name:i[0],qty:num(i[1]),unit:i[2]})),updatedAt:new Date().toISOString()});
+  count++;
+ }
+ try{log('meal_week_autofilled',null,count+' blank slots filled with starter recipes');}catch(_){}
+ persist();render();toast('Filled '+count+' meal slots. Review portions and build your grocery list.');
+}
 function installSummary(){
  const plan=$('nu-plan');if(!plan||!window.Nutrition||!window.Fitness)return;
  const pid=window.Fitness.selected(),offset=[...plan.querySelectorAll('[data-nu="pweek"]')].find(b=>b.disabled)?.dataset.v;
@@ -147,10 +167,11 @@ function installSummary(){
  let el=$('mp-summary');if(!el){el=document.createElement('div');el.id='mp-summary';el.className='panel';plan.insertAdjacentElement('afterend',el);}
  const known=week.reduce((a,d)=>a+d.known,0),unmeasured=week.reduce((a,d)=>a+d.missing,0),sum=k=>week.reduce((v,d)=>v+d[k],0);
  el.innerHTML=`<h2>Planned nutrition · 7 days</h2><p class="mp-muted small">Estimates include meals built with the picker. Typed or older meals have no calculated values until edited.</p>
- ${week.map(d=>`<div class="mp-total-row"><span>${new Date(d.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</span><span>${d.known?d.cal+' cal · '+d.p+'g P':'—'}${d.missing?' · '+d.missing+' unmeasured':''}</span></div>`).join('')}
- <div class="mp-total-row"><b style="flex:1">Weekly known total</b><b>${sum('cal')} cal · ${sum('p')}g protein</b></div>
+ ${week.map(d=>`<div class="mp-total-row"><span>${new Date(d.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</span><span>${d.known?d.cal+' cal · '+d.p+'g P · '+d.c+'g C · '+d.f+'g F':'—'}${d.missing?' · '+d.missing+' unmeasured':''}</span></div>`).join('')}
+ <div class="mp-total-row"><b style="flex:1">Weekly known total</b><b>${sum('cal')} cal · ${sum('p')}g P · ${sum('c')}g C · ${sum('f')}g F</b></div>
  <p class="mp-muted small">Known: ${known} planned meals. Unmeasured: ${unmeasured}. Weekly total is partial if any meals are unmeasured; portion estimates are not nutrient-label measurements.</p>
- <div class="actions"><button class="btn alt sm" id="mp-grocery-button">🛒 Build grocery list from this week</button></div>`;
+ <div class="actions"><button class="btn alt sm" id="mp-fill-week">✨ Fill empty slots</button><button class="btn alt sm" id="mp-grocery-button">🛒 Build grocery list from this week</button></div>`;
+ $('mp-fill-week').onclick=()=>fillWeek(pid,offset==='1'?1:0);
  $('mp-grocery-button').onclick=()=>{const b=plan.querySelector('[data-nu="pweek"]:disabled');const w=b?.dataset.v||'0';const btn=document.querySelector('#gr-panel [data-gr="plan"][data-v="'+w+'"]');if(btn)btn.click();else toast('Open Grocery list to build from planned meals.');};
 }
 const prev=window.render;
