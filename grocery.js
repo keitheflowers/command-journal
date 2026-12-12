@@ -49,6 +49,7 @@ async function fromPlan(week){
   const entry=aggregate.get(key)||{name,unit,qty:0};
   entry.qty+=Number(i.qty)||0;aggregate.set(key,entry);
  }
+ let aiAdded=false;
  const items=[...aggregate.values()].map(i=>({
   name:i.name,qty:(Math.round(i.qty*100)/100)+' '+i.unit
  }));
@@ -58,10 +59,11 @@ async function fromPlan(week){
   toast('Building grocery list for free-text meals…');
   try{
    const r=await window.VectorAI.interpret('Make a grocery list of ingredients for these planned meals, excluding pantry staples unless essential. Return grocery_add actions only. Meals: '+unknown.map(m=>m.date+' '+m.slot+': '+m.meal).join('; '));
-   items.push(...(r.actions||[]).filter(a=>a.kind==='grocery').flatMap(a=>a.items||[]));
+   const generated=(r.actions||[]).filter(a=>a.kind==='grocery').flatMap(a=>a.items||[]);
+   items.push(...generated);aiAdded=generated.length>0;
   }catch(e){toast('AI ingredients unavailable; using meal names for remaining items.');}
  }
- if(unknown.length&&!items.some(i=>i.source==='ai')){
+ if(unknown.length&&!aiAdded){
   // Only use the simple split if no AI result was obtained for that meal set.
   // A free-text dish name is not a verified ingredient breakdown.
   const fallbacks=[];
