@@ -106,6 +106,7 @@ function calc(){
 }
 function renderPicked(update=true){
  if(!s)return;
+ if(update===false){const t=calc();$('mp-nutrition').textContent=(s.recipeId||s.foods.size)?`Estimated selected items: ${t.cal} cal · ${t.p}g protein · ${t.c}g carbs · ${t.f}g fat`:'';return;}
  const selected=s.mode==='recipe'?recipes.find(x=>x.id===s.recipeId):null;
  if(s.mode==='recipe')$('mp-chosen').innerHTML=selected?`<div class="mp-item"><div><b>${esc(selected.name)}</b><small>Servings / portions</small></div><input type="number" min=".25" max="12" step=".25" value="${s.servings}" data-mp-qty="recipe" aria-label="Number of portions"></div>`:'<p class="mp-sub">Choose a complete meal above.</p>';
  else $('mp-chosen').innerHTML=[...s.foods].map(([name,qty])=>`<div class="mp-item"><div><b>${esc(name)}</b></div><input type="number" min=".25" max="12" step=".25" value="${qty}" data-mp-qty="${esc(name)}"><button class="btn alt sm" data-mp="remove" data-name="${esc(name)}">✕</button></div>`).join('')||'<p class="mp-sub">Choose individual foods above.</p>';
