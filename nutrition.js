@@ -74,7 +74,7 @@ function fastStats(pid){const L=FT().fasts.filter(x=>x.personId===pid&&x.end).so
  const last7=L.filter(x=>new Date(x.start)>Date.now()-7*864e5);return {list:L,streak,done7:last7.filter(hit).length,count7:last7.length,avg7:last7.length?last7.reduce((a,x)=>a+(new Date(x.end)-new Date(x.start))/36e5,0)/last7.length:null};}
 function planFor(pid){return FT().plans2[pid]||(FT().plans2[pid]={});}
 function setPlan(pid,date,slot,text){const p=planFor(pid);(p[date]=p[date]||{});if(text)p[date][slot]=String(text).slice(0,120);else delete p[date][slot];}
-function plannedMeals(week){const t=new Date(),s=new Date(t);s.setDate(t.getDate()-t.getDay()+7*week);const out=[];for(const pp of FT().people){const pl=FT().plans2[pp.id]||{};for(let i=0;i<7;i++){const d=new Date(s);d.setDate(s.getDate()+i);const k=day(d);for(const [slot,m] of Object.entries(pl[k]||{}))if(m)out.push({who:pp.name,date:k,slot,meal:m});}}return out;}
+function plannedMeals(week){const t=new Date(),s=new Date(t);s.setDate(t.getDate()-t.getDay()+7*week);const out=[];for(const pp of FT().people){const pl=FT().plans2[pp.id]||{};for(let i=0;i<7;i++){const d=new Date(s);d.setDate(s.getDate()+i);const k=day(d);for(const [slot,m] of Object.entries(pl[k]||{}))if(m)out.push({personId:pp.id,who:pp.name,date:k,slot,meal:m});}}return out;}
 // eating breaks a fast: logging food today ends an active fast at the time eaten
 function mealLogged(e){
  if(e.date!==day())return;const x=activeFast(e.personId);if(!x)return;
@@ -284,7 +284,7 @@ section.addEventListener('click',async e=>{
   catch(err){toast(err.message);}render2();return;}
  else if(a==='pweek'){planWeek=+b.dataset.v;render2();return;}
  else if(a==='plan'){const sl=n.slots.find(x=>x.id===b.dataset.s),cur=(planFor(pid)[b.dataset.d]||{})[b.dataset.s]||'';const v=prompt(`${sl?sl.name:'Meal'} on ${pd(b.dataset.d).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}`,cur);if(v===null)return;setPlan(pid,b.dataset.d,b.dataset.s,v.trim());}
- else if(a==='copyweek'){const t=pd(day()),s=new Date(t);s.setDate(t.getDate()-t.getDay()+7*planWeek);let c=0;for(let i=0;i<7;i++){const d=new Date(s);d.setDate(s.getDate()+i);const from=addDays(day(d),-7),src=planFor(pid)[from];if(src){planFor(pid)[day(d)]={...src};c++;}}toast(c?`Copied ${c} day${c>1?'s':''}.`:'Nothing planned last week to copy.');}
+ else if(a==='copyweek'){const t=pd(day()),s=new Date(t);s.setDate(t.getDate()-t.getDay()+7*planWeek);let c=0;for(let i=0;i<7;i++){const d=new Date(s);d.setDate(s.getDate()+i);const from=addDays(day(d),-7),src=planFor(pid)[from];if(src){planFor(pid)[day(d)]={...src};const details=f.planDetails?.[pid];if(details?.[from]){f.planDetails[pid][day(d)]={...JSON.parse(JSON.stringify(details[from]))};}else if(details)delete details[day(d)];c++;}}toast(c?`Copied ${c} day${c>1?'s':''}.`:'Nothing planned last week to copy.');}
  else return;
  persist();
 });
