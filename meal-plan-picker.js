@@ -44,7 +44,7 @@ function weekSummary(pid,offset){const dates=getWeek(pid,offset),n=window.Nutrit
 let s=null;
 function ensure(){
  if($('mp-picker'))return;
- const css=document.createElement('style');css.textContent=\`
+ const css=document.createElement('style');css.textContent=`
  #mp-picker{position:fixed;inset:0;z-index:10000;background:#01060ce0;display:flex;align-items:flex-end;justify-content:center}
  #mp-picker.hidden{display:none!important}#mp-picker .mp-body{width:min(720px,100%);background:#0c1624;border:1px solid #2a5268;border-radius:20px 20px 0 0;max-height:94dvh;overflow:auto;padding:16px 15px max(24px,env(safe-area-inset-bottom))}
  #mp-picker .mp-row{display:flex;gap:8px;align-items:center}#mp-picker .mp-row>*:first-child{flex:1}
@@ -59,16 +59,16 @@ function ensure(){
  #mp-picker .mp-actions{display:flex;gap:9px}#mp-picker .mp-actions button{flex:1}
  #mp-summary .mp-total-row{display:flex;gap:8px;align-items:center;font-size:12px;border-bottom:1px solid #203143;padding:7px 0}
  #mp-summary .mp-total-row>span:first-child{flex:1}#mp-summary .mp-muted{color:#98abbb}
- \`;document.head.appendChild(css);
+ `;document.head.appendChild(css);
  const el=document.createElement('div');el.id='mp-picker';el.className='hidden';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Build a meal');
- el.innerHTML=\`<div class="mp-body"><div class="mp-row"><div><h2 style="margin:0">Build a meal</h2><div class="mp-sub" id="mp-context"></div></div><button class="btn alt sm" data-mp="close">✕</button></div>
+ el.innerHTML=`<div class="mp-body"><div class="mp-row"><div><h2 style="margin:0">Build a meal</h2><div class="mp-sub" id="mp-context"></div></div><button class="btn alt sm" data-mp="close">✕</button></div>
  <div class="mp-buttons" id="mp-type"><button class="active" data-mp="type" data-val="recipe">Complete meals</button><button data-mp="type" data-val="food">Individual foods</button></div>
  <input id="mp-search" placeholder="Search meals or foods" autocomplete="off">
  <div class="mp-buttons" id="mp-cats"></div><div class="mp-list" id="mp-list"></div>
  <div class="mp-picked"><b>Meal selection</b><div id="mp-chosen"></div><div class="mp-sub" id="mp-nutrition"></div></div>
  <label for="mp-custom">Optional custom description / ingredients</label><textarea id="mp-custom" placeholder="Any additional ingredients or instructions"></textarea>
  <div class="mp-sub">Estimates vary by recipe, brand and preparation. Planning a meal does not log it as eaten. Original entries are preserved until you save.</div>
- <div class="mp-actions"><button class="btn danger" data-mp="clear">Clear</button><button class="btn" data-mp="save">Save meal</button></div></div>\`;
+ <div class="mp-actions"><button class="btn danger" data-mp="clear">Clear</button><button class="btn" data-mp="save">Save meal</button></div></div>`;
  document.body.appendChild(el);
  el.addEventListener('click',onClick);
  el.addEventListener('input',e=>{if(e.target.id==='mp-search')renderList();else if(e.target.matches('[data-mp-qty]')){const q=Math.max(0.25,Math.min(12,+e.target.value||1));if(s.mode==='recipe')s.servings=q;else s.foods.set(e.target.dataset.mpQty,q);renderPicked(false);}});
@@ -88,14 +88,14 @@ function renderTypes(){$('mp-type').querySelectorAll('button').forEach(b=>b.clas
 function renderCategories(){
  const options=s.mode==='recipe'?['All','Breakfast','Lunch','Dinner']:categories.map(c=>c[0]);
  if(!options.includes(s.category))s.category='All';
- $('mp-cats').innerHTML=options.map(c=>\`<button data-mp="cat" data-val="\${c}" class="\${s.category===c?'active':''}">\${esc(c)}</button>\`).join('');
+ $('mp-cats').innerHTML=options.map(c=>`<button data-mp="cat" data-val="${c}" class="${s.category===c?'active':''}">${esc(c)}</button>`).join('');
 }
 function renderList(){
  const q=$('mp-search').value.trim().toLowerCase();
  let items=s.mode==='recipe'?recipes.filter(r=>(s.category==='All'||r.category===s.category)&&r.name.toLowerCase().includes(q)):foodList().filter(f=>(s.category==='All'||categories.find(x=>x[0]===s.category)?.[1](f[0]))&&f[0].toLowerCase().includes(q));
  $('mp-list').innerHTML=items.length?items.map(x=>s.mode==='recipe'
- ?\`<div class="mp-item"><div><b>\${esc(x.name)}</b><small>\${x.category} · ~\${x.per.cal} cal · \${x.per.p}g protein / serving</small></div><button class="btn sm" data-mp="recipe" data-id="\${x.id}">Choose</button></div>\`
- :\`<div class="mp-item"><div><b>\${esc(x[0])}</b><small>\${esc(x[1]+' '+x[2])} · ~\${x[3]} cal · \${x[4]}g protein</small></div><button class="btn sm" data-mp="food" data-name="\${esc(x[0])}">+ Add</button></div>\`).join(''):'<p class="mp-sub">No matches. You can describe a custom meal below.</p>';
+ ?`<div class="mp-item"><div><b>${esc(x.name)}</b><small>${x.category} · ~${x.per.cal} cal · ${x.per.p}g protein / serving</small></div><button class="btn sm" data-mp="recipe" data-id="${x.id}">Choose</button></div>`
+ :`<div class="mp-item"><div><b>${esc(x[0])}</b><small>${esc(x[1]+' '+x[2])} · ~${x[3]} cal · ${x[4]}g protein</small></div><button class="btn sm" data-mp="food" data-name="${esc(x[0])}">+ Add</button></div>`).join(''):'<p class="mp-sub">No matches. You can describe a custom meal below.</p>';
 }
 function calc(){
  let out={cal:0,p:0,c:0,f:0,ingredients:[]};
@@ -107,9 +107,9 @@ function calc(){
 function renderPicked(update=true){
  if(!s)return;
  const selected=s.mode==='recipe'?recipes.find(x=>x.id===s.recipeId):null;
- if(s.mode==='recipe')$('mp-chosen').innerHTML=selected?\`<div class="mp-item"><div><b>\${esc(selected.name)}</b><small>Servings / portions</small></div><input type="number" min=".25" max="12" step=".25" value="\${s.servings}" data-mp-qty="recipe" aria-label="Number of portions"></div>\`:'<p class="mp-sub">Choose a complete meal above.</p>';
- else $('mp-chosen').innerHTML=[...s.foods].map(([name,qty])=>\`<div class="mp-item"><div><b>\${esc(name)}</b></div><input type="number" min=".25" max="12" step=".25" value="\${qty}" data-mp-qty="\${esc(name)}"><button class="btn alt sm" data-mp="remove" data-name="\${esc(name)}">✕</button></div>\`).join('')||'<p class="mp-sub">Choose individual foods above.</p>';
- const t=calc();$('mp-nutrition').textContent=(selected||s.foods.size)?\`Estimated selected items: \${t.cal} cal · \${t.p}g protein · \${t.c}g carbs · \${t.f}g fat\`:'';
+ if(s.mode==='recipe')$('mp-chosen').innerHTML=selected?`<div class="mp-item"><div><b>${esc(selected.name)}</b><small>Servings / portions</small></div><input type="number" min=".25" max="12" step=".25" value="${s.servings}" data-mp-qty="recipe" aria-label="Number of portions"></div>`:'<p class="mp-sub">Choose a complete meal above.</p>';
+ else $('mp-chosen').innerHTML=[...s.foods].map(([name,qty])=>`<div class="mp-item"><div><b>${esc(name)}</b></div><input type="number" min=".25" max="12" step=".25" value="${qty}" data-mp-qty="${esc(name)}"><button class="btn alt sm" data-mp="remove" data-name="${esc(name)}">✕</button></div>`).join('')||'<p class="mp-sub">Choose individual foods above.</p>';
+ const t=calc();$('mp-nutrition').textContent=(selected||s.foods.size)?`Estimated selected items: ${t.cal} cal · ${t.p}g protein · ${t.c}g carbs · ${t.f}g fat`:'';
 }
 function onClick(e){
  const b=e.target.closest('[data-mp]');if(!b||!s)return;
@@ -126,7 +126,7 @@ function onClick(e){
  }
  if(a==='save'){
   const r=recipes.find(x=>x.id===s.recipeId),extra=$('mp-custom').value.trim();
-  const parts=s.mode==='recipe'?(r?[\`\${r.name} (\${num(s.servings)} serving\${s.servings===1?'':'s'})\`]:[]):[...s.foods].map(([n,q])=>q===1?n:\`\${q} × \${n}\`);
+  const parts=s.mode==='recipe'?(r?[`${r.name} (${num(s.servings)} serving${s.servings===1?'':'s'})`]:[]):[...s.foods].map(([n,q])=>q===1?n:`${q} × ${n}`);
   if(extra)parts.push(extra);
   const text=parts.join(', ');
   if(!text){toast('Choose a meal, select foods, or enter a custom description.');return;}
@@ -135,7 +135,7 @@ function onClick(e){
   const t=calc(),detail={kind:s.mode,text,custom:extra,macros:{cal:t.cal,p:t.p,c:t.c,f:t.f},ingredients:t.ingredients,updatedAt:new Date().toISOString()};
   if(s.mode==='recipe'){detail.recipeId=s.recipeId;detail.servings=s.servings;}else detail.foods=[...s.foods];
   putDetail(s.pid,s.d,s.slot,detail);
-  try{log('meal_plan_updated',null,\`\${s.d} · \${text}\`);}catch(_){}
+  try{log('meal_plan_updated',null,`${s.d} · ${text}`);}catch(_){}
   persist();close();render();toast('Meal saved.');return;
  }
 }
@@ -145,11 +145,11 @@ function installSummary(){
  const week=weekSummary(pid,offset==='1'?1:0);
  let el=$('mp-summary');if(!el){el=document.createElement('div');el.id='mp-summary';el.className='panel';plan.insertAdjacentElement('afterend',el);}
  const known=week.reduce((a,d)=>a+d.known,0),unmeasured=week.reduce((a,d)=>a+d.missing,0),sum=k=>week.reduce((v,d)=>v+d[k],0);
- el.innerHTML=\`<h2>Planned nutrition · 7 days</h2><p class="mp-muted small">Estimates include meals built with the picker. Typed or older meals have no calculated values until edited.</p>
- \${week.map(d=>\`<div class="mp-total-row"><span>\${new Date(d.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</span><span>\${d.known?d.cal+' cal · '+d.p+'g P':'—'}\${d.missing?' · '+d.missing+' unmeasured':''}</span></div>\`).join('')}
- <div class="mp-total-row"><b style="flex:1">Weekly known total</b><b>\${sum('cal')} cal · \${sum('p')}g protein</b></div>
- <p class="mp-muted small">Known: \${known} planned meals. Unmeasured: \${unmeasured}. Weekly total is partial if any meals are unmeasured; portion estimates are not nutrient-label measurements.</p>
- <div class="actions"><button class="btn alt sm" id="mp-grocery-button">🛒 Build grocery list from this week</button></div>\`;
+ el.innerHTML=`<h2>Planned nutrition · 7 days</h2><p class="mp-muted small">Estimates include meals built with the picker. Typed or older meals have no calculated values until edited.</p>
+ ${week.map(d=>`<div class="mp-total-row"><span>${new Date(d.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</span><span>${d.known?d.cal+' cal · '+d.p+'g P':'—'}${d.missing?' · '+d.missing+' unmeasured':''}</span></div>`).join('')}
+ <div class="mp-total-row"><b style="flex:1">Weekly known total</b><b>${sum('cal')} cal · ${sum('p')}g protein</b></div>
+ <p class="mp-muted small">Known: ${known} planned meals. Unmeasured: ${unmeasured}. Weekly total is partial if any meals are unmeasured; portion estimates are not nutrient-label measurements.</p>
+ <div class="actions"><button class="btn alt sm" id="mp-grocery-button">🛒 Build grocery list from this week</button></div>`;
  $('mp-grocery-button').onclick=()=>{const b=plan.querySelector('[data-nu="pweek"]:disabled');const w=b?.dataset.v||'0';const btn=document.querySelector('#gr-panel [data-gr="plan"][data-v="'+w+'"]');if(btn)btn.click();else toast('Open Grocery list to build from planned meals.');};
 }
 const prev=window.render;
